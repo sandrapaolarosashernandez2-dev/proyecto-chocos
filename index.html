@@ -30,7 +30,7 @@
 
 <header>
   <h1>Bienvenidos a Cochos</h1>
-  <p>Los mejores pasteles y pays para tus momentos especiales</p>
+  <p>Los mejores pasteles y pays para tus momntos especiales</p>
 </header>
 
 <nav>
@@ -42,10 +42,10 @@
 </nav>
 
 <main>
-  <!-- Vistas -->
+
   <div id="view-home">
     <h2>¡Bienvenido!</h2>
-    <p style="font-size:1.2em; text-align:center;">Disfruta de nuestros deliciosos pasteles y pays hechos con amor.</p>
+    <p style="font-size:1.2em; text-align:center;">Disfruta de nuestros deliciosos pasteles y pays hechos tradicionalemente, somos una empresa que se distingue por brindar la mejor atencion a nuestros clientes para satisfacer el paladar de cada uno de muestros clientes.</p>
   </div>
 
   <div id="view-catalog" class="hidden">
@@ -111,7 +111,7 @@
 <script>
 const $id = id => document.getElementById(id);
 
-/* ----------------- STORAGE ----------------- */
+
 const storage = {
   getProducts: () => JSON.parse(localStorage.getItem('cochos_products') || '[]'),
   saveProducts: arr => localStorage.setItem('cochos_products', JSON.stringify(arr)),
@@ -123,7 +123,6 @@ const storage = {
 
 let currentProduct = null;
 
-/* ----------------- PRODUCTOS INICIALES ----------------- */
 const initialProducts = [
   {id:1, nombre:"Pastel de Chocolate", descripcion:"Delicioso pastel de chocolate", precio:120, categoria:"pasteles", imagen_url:"imaagenes/pastelchocolate2.jpg"},
   {id:2, nombre:"Pastel de Fresa", descripcion:"Pastel fresco y delicioso", precio:130, categoria:"pasteles", imagen_url:"imaagenes/pastel2.jpg"},
@@ -138,13 +137,13 @@ const initialProducts = [
 ];
 if(!storage.getProducts().length) storage.saveProducts(initialProducts);
 
-/* ----------------- VISTAS ----------------- */
+
 function showView(view){
   document.querySelectorAll('[id^="view-"]').forEach(v => v.classList.add('hidden'));
   $id('view-'+view).classList.remove('hidden');
 }
 
-/* ----------------- CARRUSEL ----------------- */
+
 const carouselImages = [
     "imaagenes/pastelchocolate1.jpg",
     "imaagenes/pastel1.jpg",
@@ -169,7 +168,7 @@ function renderCarousel(){
 }
 setInterval(renderCarousel, 3000);
 
-/* ----------------- CATALOGO ----------------- */
+
 function renderCatalog(filter=''){
   const cont = $id('catalogItems');
   cont.innerHTML = '';
@@ -191,7 +190,7 @@ function renderCatalog(filter=''){
   renderCarousel();
 }
 
-/* ----------------- DETALLE ----------------- */
+
 function openDetail(id){
   const p = storage.getProducts().find(x => x.id===id);
   if(!p) return alert('Producto no encontrado');
@@ -211,7 +210,7 @@ function updateTotalDetail(){
 }
 $id('qty').addEventListener('input', updateTotalDetail);
 
-/* ----------------- CARRITO ----------------- */
+
 function getCart(){ return storage.getCart(); }
 function saveCart(c){ storage.saveCart(c); renderCart(); }
 function updateCartCount(){ $id('cartCount').textContent = getCart().reduce((sum,it)=>sum+(it.cantidad||1),0); }
@@ -267,15 +266,15 @@ $id('btnCheckout').addEventListener('click', ()=>{
   saveCart([]);
 });
 
-/* ----------------- NAVIGATION ----------------- */
+
 document.querySelectorAll('nav button').forEach(btn=>{
   btn.addEventListener('click',()=>{ showView(btn.dataset.view); });
 });
 
-/* ----------------- BUSCADOR ----------------- */
+
 $id('search').addEventListener('input', ()=>{ renderCatalog($id('search').value); });
 
-/* ----------------- LOGIN Y REGISTRO ----------------- */
+
 $id('btnLogin').addEventListener('click', ()=>{
   const user = $id('loginUser').value.trim();
   const pass = $id('loginPass').value.trim();
@@ -299,7 +298,7 @@ $id('btnRegister').addEventListener('click', ()=>{
   showView('login');
 });
 
-/* ----------------- ADMIN: CREAR PRODUCTOS ----------------- */
+
 $id('btnCreateProduct').addEventListener('click', ()=>{
   const name = $id('pName').value.trim();
   const desc = $id('pDesc').value.trim();
@@ -319,7 +318,7 @@ $id('btnCreateProduct').addEventListener('click', ()=>{
   reader.readAsDataURL(file);
 });
 
-/* ----------------- RENDER ADMIN PRODUCTS ----------------- */
+
 function renderAdminProducts(){
   const cont = $id('adminProducts');
   cont.innerHTML = '';

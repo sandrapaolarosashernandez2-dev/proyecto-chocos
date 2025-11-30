@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cochos - Pastelería</title>
+<style>
+  body { font-family: Arial, sans-serif; margin:0; padding:0; background:#fff0f5; }
+  header { background:#ffe6f2; padding:40px; text-align:center; }
+  header h1 { margin:0; font-size:3em; color:#ff66a3; }
+  header p { font-size:1.5em; color:#ff66a3; }
+  nav { display:flex; justify-content:center; background:#ffe0f0; padding:10px; flex-wrap:wrap; }
+  nav button { margin:5px; padding:10px 20px; border:none; border-radius:5px; cursor:pointer; background:#ffb6c1; color:white; font-weight:bold; }
+  nav button:hover { background:#ff99aa; }
+  .hidden { display:none; }
+  main { padding:20px; }
+  input, select { padding:8px; margin:4px 0; width:100%; border-radius:5px; border:1px solid #ccc; box-sizing:border-box; }
+  button { padding:10px 15px; border:none; border-radius:5px; cursor:pointer; background:#ff66a3; color:white; font-weight:bold; }
+  button:hover { background:#ff3385; }
+  .card { background:white; border-radius:10px; box-shadow:0 2px 5px rgba(0,0,0,0.1); padding:10px; display:flex; flex-direction:column; align-items:center; margin:10px; width:180px; }
+  .card img { width:150px; height:150px; object-fit:cover; border-radius:10px; }
+  .cards-container { display:flex; flex-wrap:wrap; gap:15px; justify-content:center; }
+  #carousel img { width:300px; height:200px; object-fit:cover; border-radius:10px; margin:0 5px; }
+  #carousel { display:flex; justify-content:center; margin-bottom:20px; }
+  .item-cart { display:flex; align-items:center; margin:5px 0; gap:10px; }
+  .item-cart img { width:50px; height:50px; object-fit:cover; border-radius:5px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Bienvenidos a Cochos</h1>
+  <p>Los mejores pasteles y pays para tus momentos especiales</p>
+</header>
+
+<nav>
+  <button data-view="home">Inicio</button>
+  <button data-view="catalog">Catálogo</button>
+  <button data-view="cart">Carrito (<span id="cartCount">0</span>)</button>
+  <button data-view="login">Iniciar sesión</button>
+  <button data-view="admin">Admin</button>
+</nav>
+
+<main>
+  <!-- Vistas -->
+  <div id="view-home">
+    <h2>¡Bienvenido!</h2>
+    <p style="font-size:1.2em; text-align:center;">Disfruta de nuestros deliciosos pasteles y pays hechos con amor.</p>
+  </div>
+
+  <div id="view-catalog" class="hidden">
+    <h2>Catálogo</h2>
+    <div id="carousel"></div>
+    <label>Buscar producto:</label>
+    <input type="text" id="search" placeholder="Escribe el nombre...">
+    <div id="catalogItems" class="cards-container"></div>
+  </div>
+
+  <div id="view-detail" class="hidden">
+    <h2 id="productName"></h2>
+    <img id="productImage" src="" alt="">
+    <p id="productDesc"></p>
+    <p>Precio: $<span id="productPrice"></span></p>
+    <label>Cantidad:</label>
+    <input type="number" id="qty" value="1" min="1">
+    <p>Total: $<span id="total"></span></p>
+    <button id="btnAddCart">Agregar al carrito</button>
+    <button id="btnQuote">Cotizar por WhatsApp</button>
+  </div>
+
+  <div id="view-cart" class="hidden">
+    <h2>Carrito</h2>
+    <div id="cartItems"></div>
+    <p>Total: $<span id="cartTotal"></span></p>
+    <button id="btnClear">Vaciar carrito</button>
+    <button id="btnCheckout">Pagar / Comprobante</button>
+  </div>
+
+  <div id="view-login" class="hidden">
+    <h2>Iniciar sesión</h2>
+    <input type="text" id="loginUser" placeholder="Usuario">
+    <input type="password" id="loginPass" placeholder="Contraseña">
+    <button id="btnLogin">Ingresar</button>
+    <p>¿No tienes cuenta? <button id="showRegister">Registrarse</button></p>
+  </div>
+
+  <div id="view-register" class="hidden">
+    <h2>Registro</h2>
+    <input type="text" id="regUser" placeholder="Usuario">
+    <input type="password" id="regPass" placeholder="Contraseña">
+    <button id="btnRegister">Registrar</button>
+  </div>
+
+  <div id="view-admin" class="hidden">
+    <h2>Panel Admin</h2>
+    <label>Nombre:</label><input type="text" id="pName">
+    <label>Descripción:</label><input type="text" id="pDesc">
+    <label>Precio:</label><input type="number" id="pPrice">
+    <label>Categoría:</label>
+    <select id="pCat">
+      <option value="pasteles">Pasteles</option>
+      <option value="pays">Pays</option>
+    </select>
+    <label>Imagen:</label><input type="file" id="pImgFile" accept="image/*">
+    <button id="btnCreateProduct">Crear producto</button>
+    <h3>Productos existentes</h3>
+    <div id="adminProducts" class="cards-container"></div>
+  </div>
+</main>
+
+<script>
+const $id = id => document.getElementById(id);
+
+/* ----------------- STORAGE ----------------- */
+const storage = {
+  getProducts: () => JSON.parse(localStorage.getItem('cochos_products') || '[]'),
+  saveProducts: arr => localStorage.setItem('cochos_products', JSON.stringify(arr)),
+  getCart: () => JSON.parse(localStorage.getItem('cochos_cart') || '[]'),
+  saveCart: arr => localStorage.setItem('cochos_cart', JSON.stringify(arr)),
+  getUsers: () => JSON.parse(localStorage.getItem('cochos_users') || '[]'),
+  saveUsers: arr => localStorage.setItem('cochos_users', JSON.stringify(arr))
+};
+
+let currentProduct = null;
+
+/* ----------------- PRODUCTOS INICIALES ----------------- */
+const initialProducts = [
+  {id:1, nombre:"Pastel de Chocolate", descripcion:"Delicioso pastel de chocolate", precio:120, categoria:"pasteles", imagen_url:"imaagenes/pastelchocolate2.jpg"},
+  {id:2, nombre:"Pastel de Fresa", descripcion:"Pastel fresco y delicioso", precio:130, categoria:"pasteles", imagen_url:"imaagenes/pastel2.jpg"},
+  {id:3, nombre:"Pastel Tres Leches", descripcion:"Suave y cremoso", precio:150, categoria:"pasteles", imagen_url:"imaagenes/pasteltreslchs2.jpg"},
+  {id:4, nombre:"Pastel Vainilla", descripcion:"Dulce y esponjoso", precio:110, categoria:"pasteles", imagen_url:"imaagenes/pastelvainilla2.jpg"},
+  {id:5, nombre:"Pastel Red Velvet", descripcion:"Pastel elegante y delicioso", precio:160, categoria:"pasteles", imagen_url:"imaagenes/redvelvet2.jpg"},
+  {id:6, nombre:"Pay de Queso", descripcion:"Pay cremoso de queso", precio:90, categoria:"pays", imagen_url:"imaagenes/payqueso2.jpg"},
+  {id:7, nombre:"Pay de Limón", descripcion:"Pay ácido y dulce", precio:95, categoria:"pays", imagen_url:"imaagenes/paylimon2.jpg"},
+  {id:8, nombre:"Pay de Chocolate", descripcion:"Pay intenso de chocolate", precio:100, categoria:"pays", imagen_url:"imaagenes/paychoco2.jpg"},
+  {id:9, nombre:"Pay de Fresa", descripcion:"Pay fresco y delicioso", precio:105, categoria:"pays", imagen_url:"imaagenes/payfresa2.jpg"},
+  {id:10, nombre:"Pay de Café", descripcion:"Pay con sabor a café", precio:110, categoria:"pays", imagen_url:"imaagenes/paycafe2.jpg"}
+];
+if(!storage.getProducts().length) storage.saveProducts(initialProducts);
+
+/* ----------------- VISTAS ----------------- */
+function showView(view){
+  document.querySelectorAll('[id^="view-"]').forEach(v => v.classList.add('hidden'));
+  $id('view-'+view).classList.remove('hidden');
+}
+
+/* ----------------- CARRUSEL ----------------- */
+const carouselImages = [
+    "imaagenes/pastelchocolate1.jpg",
+    "imaagenes/pastel1.jpg",
+    "imaagenes/pasteltreslechs1.jpg",
+    "imaagenes/pastelvainilla1.jpg",
+    "imaagenes/redvelvet1.jpg",
+    "imaagenes/paycafe1.jpg",
+    "imaagenes/paychoco1.jpg",
+    "imaagenes/payfresa1.jpg",
+    "imaagenes/paylimon1.jpg",
+    "imaagenes/payqueso1.jpg",
+]; 
+let carouselIndex = 0;
+function renderCarousel(){
+  const carousel = $id('carousel');
+  carousel.innerHTML = '';
+  if(carouselImages.length === 0) return;
+  const img = document.createElement('img');
+  img.src = carouselImages[carouselIndex];
+  carousel.appendChild(img);
+  carouselIndex = (carouselIndex + 1) % carouselImages.length;
+}
+setInterval(renderCarousel, 3000);
+
+/* ----------------- CATALOGO ----------------- */
+function renderCatalog(filter=''){
+  const cont = $id('catalogItems');
+  cont.innerHTML = '';
+  const products = storage.getProducts().filter(p => p.nombre.toLowerCase().includes(filter.toLowerCase()));
+  if(products.length === 0) { cont.innerHTML = '<p>No hay productos que coincidan</p>'; return; }
+  products.forEach(p => {
+    const div = document.createElement('div');
+    div.className='card';
+    div.innerHTML = `<img src="${p.imagen_url}" alt="${p.nombre}">
+      <div>
+        <h4>${p.nombre}</h4>
+        <p>${p.descripcion}</p>
+        <p>$${p.precio.toFixed(2)}</p>
+        <button onclick="openDetail(${p.id})">Ver</button>
+        <button onclick="addToCart(${p.id})">Agregar al carrito</button>
+      </div>`;
+    cont.appendChild(div);
+  });
+  renderCarousel();
+}
+
+/* ----------------- DETALLE ----------------- */
+function openDetail(id){
+  const p = storage.getProducts().find(x => x.id===id);
+  if(!p) return alert('Producto no encontrado');
+  currentProduct = p;
+  $id('productImage').src = p.imagen_url;
+  $id('productName').textContent = p.nombre;
+  $id('productDesc').textContent = p.descripcion;
+  $id('productPrice').textContent = p.precio.toFixed(2);
+  $id('qty').value = 1;
+  updateTotalDetail();
+  showView('detail');
+}
+function updateTotalDetail(){
+  const q = parseInt($id('qty').value || '1',10);
+  const total = currentProduct ? currentProduct.precio * q : 0;
+  $id('total').textContent = total.toFixed(2);
+}
+$id('qty').addEventListener('input', updateTotalDetail);
+
+/* ----------------- CARRITO ----------------- */
+function getCart(){ return storage.getCart(); }
+function saveCart(c){ storage.saveCart(c); renderCart(); }
+function updateCartCount(){ $id('cartCount').textContent = getCart().reduce((sum,it)=>sum+(it.cantidad||1),0); }
+
+function addToCart(id, cantidad=1){
+  const p = storage.getProducts().find(x=>x.id===id);
+  if(!p) return;
+  const cart = getCart();
+  const existing = cart.find(x=>x.id===id);
+  if(existing){
+    existing.cantidad = (existing.cantidad||1)+cantidad;
+  } else {
+    cart.push({...p, cantidad, addedAt:Date.now()});
+  }
+  saveCart(cart);
+  alert(`${p.nombre} agregado al carrito`);
+}
+
+function renderCart(){
+  const cont = $id('cartItems');
+  const cart = getCart();
+  cont.innerHTML = '';
+  if(cart.length===0){ cont.innerHTML='<p>Carrito vacío</p>'; $id('cartTotal').textContent='0.00'; updateCartCount(); return; }
+  let total = 0;
+  cart.forEach((it,idx)=>{
+    const itemTotal = it.precio * (it.cantidad || 1);
+    total += itemTotal;
+    const div = document.createElement('div');
+    div.className='item-cart';
+    div.innerHTML = `<img src="${it.imagen_url}" alt="${it.nombre}">
+      <div><strong>${it.nombre}</strong> x ${it.cantidad || 1}<br>$${itemTotal.toFixed(2)}</div>
+      <button onclick="removeFromCart(${idx})">Eliminar</button>`;
+    cont.appendChild(div);
+  });
+  $id('cartTotal').textContent = total.toFixed(2);
+  updateCartCount();
+}
+function removeFromCart(i){ const c=getCart(); c.splice(i,1); saveCart(c); renderCart(); }
+
+$id('btnClear').addEventListener('click', ()=>{ if(confirm('Vaciar carrito?')) saveCart([]); });
+
+$id('btnCheckout').addEventListener('click', ()=>{
+  const c = getCart(); if(c.length===0) return alert('Carrito vacío');
+  let receipt = "Comprobante de compra:\n";
+  let total = 0;
+  c.forEach(it=>{
+    const itemTotal = it.precio * (it.cantidad || 1);
+    receipt += `${it.nombre} x ${it.cantidad||1} = $${itemTotal.toFixed(2)}\n`;
+    total += itemTotal;
+  });
+  receipt += `TOTAL: $${total.toFixed(2)}`;
+  alert(receipt);
+  saveCart([]);
+});
+
+/* ----------------- NAVIGATION ----------------- */
+document.querySelectorAll('nav button').forEach(btn=>{
+  btn.addEventListener('click',()=>{ showView(btn.dataset.view); });
+});
+
+/* ----------------- BUSCADOR ----------------- */
+$id('search').addEventListener('input', ()=>{ renderCatalog($id('search').value); });
+
+/* ----------------- LOGIN Y REGISTRO ----------------- */
+$id('btnLogin').addEventListener('click', ()=>{
+  const user = $id('loginUser').value.trim();
+  const pass = $id('loginPass').value.trim();
+  const users = storage.getUsers();
+  const found = users.find(u=>u.user===user && u.pass===pass);
+  if(found){ alert('Bienvenido '+user); showView('home'); }
+  else alert('Usuario o contraseña incorrectos');
+});
+
+$id('showRegister').addEventListener('click', ()=>{ showView('register'); });
+
+$id('btnRegister').addEventListener('click', ()=>{
+  const user = $id('regUser').value.trim();
+  const pass = $id('regPass').value.trim();
+  if(!user || !pass) return alert('Completa todos los campos');
+  const users = storage.getUsers();
+  if(users.find(u=>u.user===user)) return alert('Usuario ya existe');
+  users.push({user, pass});
+  storage.saveUsers(users);
+  alert('Usuario registrado');
+  showView('login');
+});
+
+/* ----------------- ADMIN: CREAR PRODUCTOS ----------------- */
+$id('btnCreateProduct').addEventListener('click', ()=>{
+  const name = $id('pName').value.trim();
+  const desc = $id('pDesc').value.trim();
+  const price = parseFloat($id('pPrice').value);
+  const cat = $id('pCat').value;
+  const file = $id('pImgFile').files[0];
+  if(!name || !desc || !price || !file) return alert('Completa todos los campos e imagen');
+  const reader = new FileReader();
+  reader.onload = e=>{
+    const products = storage.getProducts();
+    const id = products.length ? Math.max(...products.map(p=>p.id))+1 : 1;
+    products.push({id, nombre:name, descripcion:desc, precio:price, categoria:cat, imagen_url:e.target.result});
+    storage.saveProducts(products);
+    renderCatalog();
+    alert('Producto creado');
+  };
+  reader.readAsDataURL(file);
+});
+
+/* ----------------- RENDER ADMIN PRODUCTS ----------------- */
+function renderAdminProducts(){
+  const cont = $id('adminProducts');
+  cont.innerHTML = '';
+  storage.getProducts().forEach(p=>{
+    const div = document.createElement('div');
+    div.className='card';
+    div.innerHTML = `<img src="${p.imagen_url}" alt="${p.nombre}">
+      <div><h4>${p.nombre}</h4><p>${p.descripcion}</p><p>$${p.precio.toFixed(2)}</p></div>`;
+    cont.appendChild(div);
+  });
+}
+setInterval(renderAdminProducts, 1000); 
+
+renderCatalog();
+showView('home');
+</script>
+
+</body>
+</html>

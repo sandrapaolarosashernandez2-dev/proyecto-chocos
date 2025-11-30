@@ -1,0 +1,9 @@
+{
+  "productos": [
+    { "id": 1, "nombre": "Pastel de Chocolate", "precio": 250 },
+    { "id": 2, "nombre": "Pastel de Fresa", "precio": 230 },
+    { "id": 3, "nombre": "Pastel Tres Leches", "precio": 260 },
+    { "id": 4, "nombre": "Pay de Queso", "precio": 200 },
+    { "id": 5, "nombre": "Pay de Limón", "precio": 190 }
+  ]
+}
